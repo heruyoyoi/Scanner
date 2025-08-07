@@ -17,33 +17,39 @@ document.addEventListener('DOMContentLoaded', () => {
 function main() {
     // Seleksi Elemen DOM
     const sections = {
-        input: document.getElementById('input-selection'),
-        camera: document.getElementById('camera-view'),
-        editor: document.getElementById('editor-view'),
-        result: document.getElementById('result-view'),
-    };
-    const buttons = {
-        useCamera: document.getElementById('use-camera-btn'),
-        upload: document.getElementById('upload-btn'),
-        snap: document.getElementById('snap-btn'),
-        cancelCamera: document.getElementById('cancel-camera-btn'),
-        scan: document.getElementById('scan-btn'),
-        cancelEdit: document.getElementById('cancel-edit-btn'),
-        scanNew: document.getElementById('scan-new-btn'),
-    };
-    const fileInput = document.getElementById('file-input');
-    const video = document.getElementById('video-feed');
-    const editorCanvas = document.getElementById('editor-canvas');
-    const resultCanvas = document.getElementById('result-canvas');
-    const downloadLink = document.getElementById('download-link');
-    const loader = document.getElementById('loader');
-    const filterControls = document.querySelector('.filter-controls');
+    input: document.getElementById('input-selection'),
+    camera: document.getElementById('camera-view'),
+    editor: document.getElementById('editor-view'),
+    sessionGallery: document.getElementById('session-gallery-view'), // sudah ditambahkan
+    result: document.getElementById('result-view'),
+};
+const buttons = {
+    useCamera: document.getElementById('use-camera-btn'),
+    upload: document.getElementById('upload-btn'),
+    snap: document.getElementById('snap-btn'),
+    cancelCamera: document.getElementById('cancel-camera-btn'),
+    scan: document.getElementById('scan-btn'),
+    cancelEdit: document.getElementById('cancel-edit-btn'),
+    addMore: document.getElementById('add-more-btn'), // sudah ditambahkan
+    finishPdf: document.getElementById('finish-pdf-btn'), // sudah ditambahkan
+    scanNew: document.getElementById('scan-new-btn'),
+};
+const fileInput = document.getElementById('file-input');
+const video = document.getElementById('video-feed');
+const editorCanvas = document.getElementById('editor-canvas');
+const resultCanvas = document.getElementById('result-canvas');
+const downloadLink = document.getElementById('download-link');
+const loader = document.getElementById('loader');
+const filterControls = document.querySelector('.filter-controls');
+const galleryThumbnails = document.getElementById('gallery-thumbnails'); // sudah ditambahkan
 
     // Variabel state
     let stream;
     let originalImage;
     let editorPoints = []; // [ {x, y}, {x, y}, {x, y}, {x, y} ]
     let draggingPoint = null;
+	// Variabel state BARU
+let scannedPages = []; // Array untuk menyimpan data URL setiap halaman
 
     // --- FUNGSI NAVIGASI ---
     function showSection(sectionName) {
@@ -239,45 +245,45 @@ function main() {
     
     // Proses Scan (Warp Perspective)
     buttons.scan.onclick = () => {
-        showLoader(true);
-        setTimeout(() => { // Beri waktu UI untuk update loader
-            let src = cv.imread(originalImage);
-            
-            const width = Math.max(
-                Math.hypot(editorPoints[0].x - editorPoints[1].x, editorPoints[0].y - editorPoints[1].y),
-                Math.hypot(editorPoints[3].x - editorPoints[2].x, editorPoints[3].y - editorPoints[2].y)
-            );
-            const height = Math.max(
-                Math.hypot(editorPoints[0].x - editorPoints[3].x, editorPoints[0].y - editorPoints[3].y),
-                Math.hypot(editorPoints[1].x - editorPoints[2].x, editorPoints[1].y - editorPoints[2].y)
-            );
-            
-            const srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [
-                editorPoints[0].x, editorPoints[0].y,
-                editorPoints[1].x, editorPoints[1].y,
-                editorPoints[2].x, editorPoints[2].y,
-                editorPoints[3].x, editorPoints[3].y,
-            ]);
+    showLoader(true);
+    setTimeout(() => {
+        // Bagian ini sama seperti sebelumnya, yaitu memproses gambar
+        let src = cv.imread(originalImage);
+        const width = Math.max(
+            Math.hypot(editorPoints[0].x - editorPoints[1].x, editorPoints[0].y - editorPoints[1].y),
+            Math.hypot(editorPoints[3].x - editorPoints[2].x, editorPoints[3].y - editorPoints[2].y)
+        );
+        const height = Math.max(
+            Math.hypot(editorPoints[0].x - editorPoints[3].x, editorPoints[0].y - editorPoints[3].y),
+            Math.hypot(editorPoints[1].x - editorPoints[2].x, editorPoints[1].y - editorPoints[2].y)
+        );
+        const srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [editorPoints[0].x, editorPoints[0].y, editorPoints[1].x, editorPoints[1].y, editorPoints[2].x, editorPoints[2].y, editorPoints[3].x, editorPoints[3].y]);
+        const dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width, 0, width, height, 0, height]);
+        const M = cv.getPerspectiveTransform(srcTri, dstTri);
+        let warped = new cv.Mat();
+        cv.warpPerspective(src, warped, M, new cv.Size(width, height));
+        
+        // ---- LOGIKA BARU DIMULAI DARI SINI ----
+        
+        // 1. Simpan hasil scan ke canvas sementara untuk mendapatkan data gambar (data URL)
+        const tempCanvas = document.createElement('canvas');
+        cv.imshow(tempCanvas, warped);
+        const imageDataUrl = tempCanvas.toDataURL('image/jpeg');
 
-            const dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width, 0, width, height, 0, height]);
-            
-            const M = cv.getPerspectiveTransform(srcTri, dstTri);
-            let warped = new cv.Mat();
-            cv.warpPerspective(src, warped, M, new cv.Size(width, height));
-            
-            cv.imshow(resultCanvas, warped);
-            
-            src.delete(); M.delete(); warped.delete(); srcTri.delete(); dstTri.delete();
+        // 2. Tambahkan data gambar tersebut ke dalam array "koleksi" halaman kita
+        scannedPages.push(imageDataUrl);
 
-            // Reset filter
-            filterControls.querySelector('.active')?.classList.remove('active');
-            filterControls.querySelector('[data-filter="original"]').classList.add('active');
-            
-            downloadLink.href = resultCanvas.toDataURL('image/jpeg');
-            showSection('result');
-            showLoader(false);
-        }, 50);
-    };
+        // 3. Panggil fungsi untuk memperbarui tampilan galeri dengan halaman baru
+        updateGalleryView();
+
+        // 4. Tampilkan bagian galeri sesi, bukan lagi bagian hasil akhir
+        showSection('sessionGallery');
+        
+        // Membersihkan memori (sama seperti sebelumnya)
+        src.delete(); M.delete(); warped.delete(); srcTri.delete(); dstTri.delete();
+        showLoader(false);
+    }, 50);
+};
     
     // Logika Filter
     filterControls.addEventListener('click', (e) => {
@@ -329,3 +335,73 @@ function main() {
     // Inisialisasi tampilan awal
     showSection('input');
 }
+/**
+ * Fungsi ini bertugas untuk menampilkan thumbnail dari setiap halaman
+ * yang sudah di-scan ke dalam area galeri.
+ */
+function updateGalleryView() {
+    // 1. Kosongkan galeri agar tidak ada gambar duplikat
+    galleryThumbnails.innerHTML = ''; 
+
+    // 2. Loop melalui setiap data gambar yang tersimpan di array scannedPages
+    scannedPages.forEach((imageDataUrl, index) => {
+        // 3. Buat elemen <img> baru untuk setiap gambar
+        const imgElement = document.createElement('img');
+        imgElement.src = imageDataUrl;
+        imgElement.title = `Halaman ${index + 1}`; // Teks saat mouse diarahkan ke gambar
+
+        // 4. Masukkan gambar tersebut ke dalam div galeri
+        galleryThumbnails.appendChild(imgElement);
+    });
+}
+
+// Menambahkan fungsi untuk tombol "Tambah Halaman Lagi"
+buttons.addMore.onclick = () => {
+    // Cukup kembalikan pengguna ke tampilan awal untuk scan/upload lagi
+    showSection('input');
+};
+
+// Menambahkan fungsi untuk tombol "Selesai & Buat PDF"
+buttons.finishPdf.onclick = () => {
+    // Cek dulu apakah ada halaman yang sudah di-scan
+    if (scannedPages.length === 0) {
+        alert('Tidak ada halaman untuk dibuat PDF. Silakan pindai dokumen terlebih dahulu.');
+        return;
+    }
+
+    showLoader(true); // Tampilkan ikon loading
+
+    // setTimeout memberi waktu bagi browser untuk menampilkan loader sebelum proses berat dimulai
+    setTimeout(() => {
+        // Gunakan library jsPDF yang sudah kita muat dari CDN
+        const { jsPDF } = window.jspdf;
+
+        // Buat dokumen PDF baru dengan orientasi potret, satuan milimeter, dan ukuran A4
+        const doc = new jsPDF('p', 'mm', 'a4');
+
+        // Loop melalui setiap gambar yang ada di array scannedPages
+        scannedPages.forEach((imageData, index) => {
+            // Jika ini bukan halaman pertama, tambahkan halaman baru di PDF
+            if (index > 0) {
+                doc.addPage();
+            }
+
+            // Dapatkan properti gambar untuk menjaga rasio aspek
+            const imgProps = doc.getImageProperties(imageData);
+            const pdfWidth = doc.internal.pageSize.getWidth();
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+            // Tambahkan gambar ke halaman PDF
+            doc.addImage(imageData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+        });
+
+        // Minta browser untuk mengunduh file PDF yang sudah dibuat
+        doc.save('dokumen-hasil-scan.pdf');
+        
+        // Setelah selesai, reset semuanya untuk sesi berikutnya
+        scannedPages = []; // Kosongkan array
+        updateGalleryView(); // Kosongkan tampilan galeri
+        showLoader(false); // Sembunyikan ikon loading
+        showSection('input'); // Kembali ke tampilan awal
+    }, 100);
+};
