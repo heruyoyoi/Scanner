@@ -1,0 +1,205 @@
+/* Import Font */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+/* Reset & Variabel */
+:root {
+    --primary-color: #007bff;
+    --secondary-color: #6c757d;
+    --background-color: #f8f9fa;
+    --surface-color: #ffffff;
+    --text-color: #212529;
+    --border-color: #dee2e6;
+    --success-color: #28a745;
+    --font-family: 'Inter', sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--background-color);
+    color: var(--text-color);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    line-height: 1.6;
+}
+
+/* Header & Footer */
+header, footer {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    background-color: var(--surface-color);
+    border-bottom: 1px solid var(--border-color);
+}
+footer {
+    border-top: 1px solid var(--border-color);
+    border-bottom: none;
+    margin-top: auto;
+    font-size: 0.9rem;
+    color: var(--secondary-color);
+}
+
+h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+/* Layout Utama */
+main {
+    flex-grow: 1;
+    width: 100%;
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+/* Sections (mengontrol tampilan) */
+section {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+section.active {
+    display: flex;
+}
+
+/* Card & Tombol */
+.card {
+    background-color: var(--surface-color);
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    text-align: center;
+    width: 100%;
+    max-width: 400px;
+}
+
+button, .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: var(--font-family);
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    margin: 0.5rem;
+}
+
+#use-camera-btn, #upload-btn {
+    width: 100%;
+    margin: 0.5rem 0;
+}
+
+button {
+    background-color: var(--primary-color);
+    color: white;
+}
+button:hover {
+    background-color: #0056b3;
+}
+button#cancel-camera-btn, button#cancel-edit-btn {
+    background-color: var(--secondary-color);
+}
+button#cancel-camera-btn:hover, button#cancel-edit-btn:hover {
+    background-color: #5a6268;
+}
+
+/* Tampilan Kamera */
+#video-feed {
+    width: 100%;
+    max-width: 600px;
+    border-radius: 8px;
+    border: 2px solid var(--border-color);
+    background-color: #000;
+}
+
+/* Tampilan Editor & Hasil */
+.canvas-container {
+    position: relative;
+    width: 100%;
+    max-width: 800px; /* Batasi lebar maks */
+    margin: 1rem auto;
+}
+#editor-canvas, #result-canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.editor-controls, .filter-controls, .download-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-top: 1.5rem;
+}
+
+.filter-btn.active {
+    background-color: var(--success-color);
+    border-color: #218838;
+}
+
+#download-link {
+    background-color: var(--success-color);
+    color: white;
+}
+#download-link:hover {
+    background-color: #218838;
+}
+
+/* Loader Overlay */
+.loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(255, 255, 255, 0.8);
+    display: none; /* diubah ke flex oleh JS */
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 9999;
+}
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid var(--border-color);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+.loader-overlay p {
+    margin-top: 1rem;
+    font-weight: 600;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Media Query untuk Desktop */
+@media (min-width: 768px) {
+    h1 {
+        font-size: 2.5rem;
+    }
+}
